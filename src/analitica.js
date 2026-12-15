@@ -223,6 +223,67 @@ function clientesRecurrentesMap(ventas) {
   return recurrentes;
 }
 
+function comboRegaloFuerzaBruta(catalogo, valor) {
+  for (let i = 0; i < catalogo.length; i++) {
+    for (let j = i + 1; j < catalogo.length; j++) {
+      if (catalogo[i].precio + catalogo[j].precio === valor) {
+        return [catalogo[i], catalogo[j]];
+      }
+    }
+  }
+  return null;
+}
+
+function comboRegalo(catalogo, valor) {
+  const vistos = new Map();
+  for (const producto of catalogo) {
+    const complemento = valor - producto.precio;
+    if (vistos.has(complemento)) {
+      return [vistos.get(complemento), producto];
+    }
+    vistos.set(producto.precio, producto);
+  }
+  return null;
+}
+
+function productoEstrellaPorCiudad(ventas) {
+  const porCiudad = new Map();
+  for (const venta of (ventas || [])) {
+    let conteoProducto = porCiudad.get(venta.ciudad);
+    if (!conteoProducto) {
+      conteoProducto = new Map();
+      porCiudad.set(venta.ciudad, conteoProducto);
+    }
+    conteoProducto.set(venta.producto, (conteoProducto.get(venta.producto) || 0) + 1);
+  }
+  const resultado = {};
+  for (const [ciudad, conteoProducto] of porCiudad) {
+    let mejorProducto = null;
+    let mejorFrecuencia = 0;
+    for (const [producto, frecuencia] of conteoProducto) {
+      if (frecuencia > mejorFrecuencia) {
+        mejorFrecuencia = frecuencia;
+        mejorProducto = producto;
+      }
+    }
+    resultado[ciudad] = mejorProducto;
+  }
+  return resultado;
+}
+
+function primerClienteUnico(ventas) {
+  const conteo = new Map();
+  for (const venta of (ventas || [])) {
+    conteo.set(venta.cliente, (conteo.get(venta.cliente) || 0) + 1);
+  }
+  for (const venta of (ventas || [])) {
+    if (conteo.get(venta.cliente) === 1) {
+      return venta.cliente;
+    }
+  }
+  return null;
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -243,4 +304,8 @@ module.exports = {
   clientesRecurrentesSet,
   comprasPorCliente,
   clientesRecurrentesMap,
+  comboRegaloFuerzaBruta,
+  comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
 };

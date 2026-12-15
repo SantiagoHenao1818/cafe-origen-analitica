@@ -534,4 +534,141 @@ function clientesRecurrentesMap(ventas) {
 
 
 
+## Búsqueda de complementos y conteo de frecuencias (MiniReto 9)
+
+### src/catalogo.js
+
+Se representa el catálogo como un arreglo de objetos con campos `producto` y `precio`:
+
+| Producto | Precio |
+|----------|--------|
+| Origen Nariño 250 g | 26.000 |
+| Origen Huila 500 g | 42.000 |
+| Origen Sierra 500 g | 45.000 |
+| Filtros de papel x100 | 18.000 |
+| Taza de cerámica | 35.000 |
+| Origen Huila 1 kg | 79.000 |
+| Prensa francesa | 95.000 |
+| Molino manual | 120.000 |
+
+### comboRegalo — fuerza bruta
+
+```js
+function comboRegaloFuerzaBruta(catalogo, valor) {
+  for (let i = 0; i < catalogo.length; i++) {
+    for (let j = i + 1; j < catalogo.length; j++) {
+      if (catalogo[i].precio + catalogo[j].precio === valor) {
+        return [catalogo[i], catalogo[j]];
+      }
+    }
+  }
+  return null;
+}
+```
+
+- **Complejidad temporal:** O(n²) — compara todos los pares de productos.
+- **Complejidad espacial:** O(1) — no crea estructuras adicionales.
+- **Casos borde:** devuelve `null` cuando no existe combinación.
+
+### comboRegalo — versión optimizada con Map
+
+```js
+function comboRegalo(catalogo, valor) {
+  const vistos = new Map();
+  for (const producto of catalogo) {
+    const complemento = valor - producto.precio;
+    if (vistos.has(complemento)) {
+      return [vistos.get(complemento), producto];
+    }
+    vistos.set(producto.precio, producto);
+  }
+  return null;
+}
+```
+
+- **Complejidad temporal:** O(n) — recorre el catálogo una sola vez.
+- **Complejidad espacial:** O(n) — el Map puede almacenar hasta n precios.
+
+### Traza de `comboRegalo(catalogo, 87000)`
+
+| Paso | Producto | Precio | Complemento (87.000 − precio) | ¿Está en Map? | Acción |
+|------|----------|--------|------------------------------|---------------|--------|
+| 1 | Origen Nariño 250 g | 26.000 | 61.000 | No | Agregar 26.000 → Nariño |
+| 2 | Origen Huila 500 g | 42.000 | 45.000 | No | Agregar 42.000 → Huila 500 g |
+| 3 | Origen Sierra 500 g | 45.000 | 42.000 | **Sí** | Devolver [Huila 500 g, Sierra 500 g] |
+
+### Resultados de prueba
+
+| Valor | Resultado | ¿Válido? |
+|-------|-----------|----------|
+| 87.000 | [Origen Huila 500 g, Origen Sierra 500 g] | 42.000 + 45.000 = 87.000 ✓ |
+| 61.000 | [Origen Nariño 250 g, Taza de cerámica] | 26.000 + 35.000 = 61.000 ✓ |
+| 999.000 | null | Sin combinación posible ✓ |
+
+### productoEstrellaPorCiudad(ventas)
+
+```js
+function productoEstrellaPorCiudad(ventas) {
+  const porCiudad = new Map();
+  for (const venta of (ventas || [])) {
+    let conteoProducto = porCiudad.get(venta.ciudad);
+    if (!conteoProducto) {
+      conteoProducto = new Map();
+      porCiudad.set(venta.ciudad, conteoProducto);
+    }
+    conteoProducto.set(venta.producto, (conteoProducto.get(venta.producto) || 0) + 1);
+  }
+  const resultado = {};
+  for (const [ciudad, conteoProducto] of porCiudad) {
+    let mejorProducto = null;
+    let mejorFrecuencia = 0;
+    for (const [producto, frecuencia] of conteoProducto) {
+      if (frecuencia > mejorFrecuencia) {
+        mejorFrecuencia = frecuencia;
+        mejorProducto = producto;
+      }
+    }
+    resultado[ciudad] = mejorProducto;
+  }
+  return resultado;
+}
+```
+
+- **Complejidad temporal:** O(n) — un recorrido para contar, otro para encontrar el máximo por ciudad.
+- **Complejidad espacial:** O(c × p) donde c es ciudades distintas y p productos distintos por ciudad. Peor caso O(n).
+- **Regla de desempate:** si varios productos tienen la misma frecuencia máxima en una ciudad, se devuelve el primero que alcanza esa frecuencia en el recorrido del Map (orden de inserción).
+- **Casos borde:** arreglo vacío devuelve `{}`.
+
+### primerClienteUnico(ventas)
+
+```js
+function primerClienteUnico(ventas) {
+  const conteo = new Map();
+  for (const venta of (ventas || [])) {
+    conteo.set(venta.cliente, (conteo.get(venta.cliente) || 0) + 1);
+  }
+  for (const venta of (ventas || [])) {
+    if (conteo.get(venta.cliente) === 1) {
+      return venta.cliente;
+    }
+  }
+  return null;
+}
+```
+
+- **Complejidad temporal:** O(n) — dos recorridos lineales (2n se simplifica a O(n)).
+- **Complejidad espacial:** O(c) donde c es clientes distintos. Peor caso O(n).
+- **Resultado con datos del Día 1:** `C04` (aparece una sola vez en el registro id 4).
+- **Casos borde:** arreglo vacío o sin clientes únicos devuelve `null`.
+
+### Clasificación de las tres funciones
+
+| Función | Tiempo | Espacio | Justificación |
+|---------|--------|---------|---------------|
+| `comboRegalo` | O(n) | O(n) | Un solo recorrido del catálogo; Map almacena precios vistos. |
+| `productoEstrellaPorCiudad` | O(n) | O(c × p) | Dos recorridos lineales; Map anidado por ciudad y producto. |
+| `primerClienteUnico` | O(n) | O(c) | Dos recorridos lineales; Map de conteo por cliente. |
+
+Todas son **O(n) en tiempo** porque evitan ciclos anidados y usan búsquedas O(1) en Map/Set.
+
 
