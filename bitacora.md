@@ -192,6 +192,40 @@
 - **¿Qué acumulo?** Acumulo el valor generado por producto.
 - **¿Cómo agrupo?** Agrupo por producto en un diccionario y luego ordeno por valor descendente.
 
+## Predicción de complejidad (antes de medir)
+
+Si `n` se multiplica por 10, mi predicción es:
+
+| Función | Clasificación predicha | ¿Cuánto se multiplican las operaciones cuando n × 10? | Justificación |
+|---------|------------------------|------------------------------------------------------|---------------|
+| `totalVendidoInstrumentado` | O(n) | × 10 | Recorre una vez el arreglo de n ventas; cada visita suma 1 al contador. |
+| `ventaMayorInstrumentado` | O(n) | × 10 | Recorre una vez el arreglo de n ventas; por cada visita hace una comparación. |
+| `totalPorCiudadInstrumentado` | O(n) | × 10 | Recorre una vez el arreglo de n ventas; cada visita normaliza y acumula en un diccionario. |
+| `primeraVenta` | O(1) | × 1 (no crece) | Accede solo al primer elemento, sin importar cuán grande sea n. |
+
+## Resultados de la medición
+
+Ejecutado con `node src/medir.js` para n = 100, 1.000, 10.000 y 100.000:
+
+| n | totalVendido | ventaMayor | totalPorCiudad | primeraVenta |
+|---|-------------|------------|----------------|--------------|
+| 100 | 100 | 199 | 100 | 1 |
+| 1.000 | 1.000 | 1.999 | 1.000 | 1 |
+| 10.000 | 10.000 | 19.999 | 10.000 | 1 |
+| 100.000 | 100.000 | 199.999 | 100.000 | 1 |
+
+## Comparación predicción vs resultados y clasificación Big O
+
+| Función | Predicción | Resultado real | ¿Se cumplió? | Clasificación | Justificación |
+|---------|------------|----------------|--------------|---------------|---------------|
+| `totalVendidoInstrumentado` | O(n), ×10 | 100 → 100.000 (exactamente ×10 por cada década) | Sí | O(n) | Un solo ciclo `for...of` sobre n elementos; cada visita suma 1 al contador. Las operaciones crecen linealmente con n. |
+| `ventaMayorInstrumentado` | O(n), ×10 | 199 → 199.999 (≈2n-1, crece ×10 por década) | Sí | O(n) | Un solo ciclo sobre n elementos; por cada visita hace una comparación y posiblemente una asignación. El factor 2 no cambia la clase asintótica. |
+| `totalPorCiudadInstrumentado` | O(n), ×10 | 100 → 100.000 (exactamente ×10 por cada década) | Sí | O(n) | Un solo ciclo sobre n elementos; cada visita normaliza la ciudad y acumula en un diccionario. El acceso al diccionario es O(1) promedio. |
+| `primeraVenta` | O(1), ×1 | 1 → 1 → 1 → 1 (no crece) | Sí | O(1) | Accede únicamente a `ventas[0]`, independientemente de n. El contador se incrementa una sola vez. |
+
+**Conclusión:** Las tres funciones de recorrido muestran crecimiento lineal (O(n)): cuando n se multiplica por 10, las operaciones se multiplican por 10. La función de acceso directo muestra crecimiento constante (O(1)): las operaciones se mantienen en 1 sin importar n.
+
+
 ## Registro de depuración — Errores reportados por la gerente
 
 ### Error 1: "Bogotá aparecía dos veces"
