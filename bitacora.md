@@ -342,3 +342,79 @@ Además de los ciclos anidados (`O(n²)`), la línea `!recurrentes.includes(vent
 
 El reporte de clientes recurrentes se vuelve lento porque la función compara cada venta con todas las demás ventas una por una. Si tienes 1.000 ventas, hace aproximadamente medio millón de comparaciones; con 100.000 ventas, hace unos 5.000 millones de comparaciones. Eso es por qué el reporte "se queda pensando varios minutos" con el historial anual: la cantidad de trabajo crece mucho más rápido que la cantidad de datos. Para un historial de un millón de ventas, el reporte podría tardar más de una hora en terminarse.
 
+## Complejidad espacial de las funciones del motor (MiniReto 7)
+
+### Comparación: encadenado vs una pasada
+
+Se crearon dos versiones de `totalCiudad(ventas, ciudad)`:
+
+**`totalCiudadCadena(ventas, ciudad)`** — encadena `map → filter → map → reduce`:
+
+| Métrica | Cantidad |
+|---------|----------|
+| Recorridos completos del arreglo | 4 (uno por cada método) |
+| Arreglos intermedios creados | 3 (resultado de cada `map` y `filter`) |
+| Complejidad temporal | O(n) |
+| Complejidad espacial | O(n) |
+
+**`totalCiudadUnaPasada(ventas, ciudad)`** — un solo ciclo `for...of`, sin arreglos intermedios:
+
+| Métrica | Cantidad |
+|---------|----------|
+| Recorridos completos del arreglo | 1 |
+| Arreglos intermedios creados | 0 |
+| Complejidad temporal | O(n) |
+| Complejidad espacial | O(1) |
+
+### Verificación con 10.000 ventas
+
+Ambas funciones fueron ejecutadas con `generarVentasNo(10000)` y la ciudad `"medellín"`. Ambas devolvieron exactamente el mismo valor: **490.441.000**.
+
+### ¿Por qué O(4n) se simplifica a O(n)?
+
+La versión encadenada recorre el arreglo 4 veces, por lo que su costo temporal es proporcional a `4n`. En notación Big O, las constantes multiplicativas se eliminan porque no afectan el orden de crecimiento cuando n tiende a infinito:
+
+```
+O(4n) = O(n)
+```
+
+Esto significa que, asintóticamente, ambas versiones crecen linealmente con n. La diferencia no está en el orden de crecimiento del tiempo, sino en la cantidad de memoria adicional usada y en la constante oculta (4 veces más trabajo en la práctica).
+
+### Clasificación de complejidad espacial de todas las funciones del motor
+
+| Función | Espacio adicional | Clasificación | Justificación |
+|---------|-------------------|---------------|---------------|
+| `valorVenta(venta)` | O(1) | Constante | Solo multiplica dos números y devuelve el resultado. |
+| `totalVendido(ventas)` | O(1) | Constante | Usa un acumulador numérico, sin estructuras de datos proporcionales a n. |
+| `totalVendidoM(ventas)` | O(n) | Lineal | `map` crea un nuevo arreglo de n elementos antes del `reduce`. |
+| `unidadesVendidas(ventas)` | O(1) | Constante | Acumulador numérico en un ciclo `for...of`. |
+| `unidadesVendidasM(ventas)` | O(n) | Lineal | `map` crea un nuevo arreglo de n elementos. |
+| `ventaMayor(ventas)` | O(1) | Constante | Guarda dos referencias (venta actual y mejor venta), sin arreglos proporcionales a n. |
+| `ticketPromedio(ventas)` | O(1) | Constante | Contador y reutiliza `totalVendido`, sin arreglos intermedios. |
+| `ventasPorCiudad(ventas, ciudad)` | O(1) | Constante | Acumulador numérico, ciclo `for...of`. |
+| `ventasPorCiudadM(ventas, ciudad)` | O(n) | Lineal | `filter` crea un arreglo intermedio proporcional a las coincidencias (peor caso O(n)). |
+| `totalCiudadCadena(ventas, ciudad)` | O(n) | Lineal | Crea 3 arreglos intermedios (map, filter, map). |
+| `totalCiudadUnaPasada(ventas, ciudad)` | O(1) | Constante | Un ciclo `for...of` con acumulador, sin arreglos intermedios. |
+| `totalPorCiudad(ventas)` | O(c) | Lineal en ciudades distintas | Crea un objeto con una clave por ciudad distinta. En el peor caso (todas diferentes) es O(n). |
+| `unidadesPorProducto(ventas)` | O(p) | Lineal en productos distintos | Objeto con una clave por producto distinto. Peor caso O(n). |
+| `topProductosPorValor(ventas, k)` | O(n) | Lineal | Crea un objeto de valores por producto (O(n) en el peor caso) y luego un arreglo de entradas para ordenar (O(n)). |
+| `ventasDelDia(ventas, fecha)` | O(n) | Lineal | `filter` crea un nuevo arreglo con las ventas del día. |
+| `clientesRecurrentes(ventas)` | O(r) | Lineal en recurrentes | Crea un arreglo de clientes recurrentes. Peor caso O(n). |
+
+**c = número de ciudades distintas, p = número de productos distintos, r = número de clientes recurrentes.**
+
+### Decisión final: ¿qué versión dejar en el motor?
+
+Se deja **`totalCiudadUnaPasada`** como la versión principal del motor.
+
+**Justificación:**
+
+1. **Recursos (decisivo para el servidor con memoria limitada):** La versión `totalCiudadUnaPasada` usa espacio O(1) y no crea arreglos intermedios. En un servidor con memoria limitada, crear 3 arreglos temporales por cada consulta de ciudad (como hace `totalCiudadCadena`) es un desperdicio innecesario que puede presionar el recolector de basura y aumentar el uso de memoria.
+
+2. **Legibilidad:** Aunque `totalCiudadCadena` se lee de forma más declarativa y es más fácil de entender a simple vista, `totalCiudadUnaPasada` es igualmente clara: un ciclo `for...of` con una condición y un acumulador es un patrón estándar y mantenible.
+
+3. **Rendimiento:** Además de ahorrar memoria, `totalCiudadUnaPasada` hace un solo recorrido en lugar de cuatro, lo que reduce la constante oculta del tiempo de ejecución.
+
+Ambas funciones se mantienen exportadas para que el lector pueda compararlas, pero `totalCiudadUnaPasada` es la que se usa en el motor de producción.
+
+
