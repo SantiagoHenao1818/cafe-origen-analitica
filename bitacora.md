@@ -247,3 +247,98 @@ Ejecutado con `node src/medir.js` para n = 100, 1.000, 10.000 y 100.000:
 - **Causa:** División `total / ventasValidas` con `ventasValidas === 0` sin el guard previo, y `ventasDelDia` retornando `undefined`.
 - **Corrección:** `ventasDelDia` siempre devuelve un arreglo (`(ventas || []).filter(...)`), nunca `undefined`. `ticketPromedio` guarda `if (ventasValidas === 0) return 0;` antes de dividir.
 - **Demostración:** `a.ticketPromedio(a.ventasDelDia(ventas, "2026-09-20")) === 0`; el reporte imprime `$0.00 COP` para el día sin ventas, nunca `NaN`.
+
+## Diagnóstico de `clientesRecurrentes` (MiniReto 6)
+
+### Verificación con los 12 datos del Día 1
+
+Ejecutar `a.clientesRecurrentes(ventas)` sobre `src/datos.js` devuelve:
+
+```
+[ 'C01', 'C02', 'C03' ]
+```
+
+C01 tiene 3 registros, C02 tiene 3 registros y C03 tiene 2 registros; todos compraron más de una vez. El resto de clientes (C04 a C08) tienen un solo registro y no aparecen.
+
+### Traza con 5 ventas
+
+Supón este arreglo de 5 ventas:
+
+| i | cliente |
+|---|---------|
+| 0 | C01 |
+| 1 | C02 |
+| 2 | C01 |
+| 3 | C03 |
+| 4 | C02 |
+
+Ejecución paso a paso del ciclo anidado:
+
+- `i=0` (C01): `j=1` (C02, no), `j=2` (C01, sí → push C01), `j=3` (C03, no), `j=4` (C02, no) → **4 comparaciones**
+- `i=1` (C02): `j=2` (C01, no), `j=3` (C03, no), `j=4` (C02, sí → push C02) → **3 comparaciones**
+- `i=2` (C01): `j=3` (C03, no), `j=4` (C02, no) → **2 comparaciones**
+- `i=3` (C03): `j=4` (C02, no) → **1 comparación**
+- `i=4`: sin ciclo interior → **0 comparaciones**
+
+**Total: 10 comparaciones.**
+
+### Generalización: ¿cuántas comparaciones con n ventas?
+
+El ciclo exterior recorre `i` de `0` a `n-1`. Para cada `i`, el ciclo interior recorre `j` de `i+1` a `n-1`, haciendo `(n-1) - (i+1) + 1 = n - i - 1` comparaciones.
+
+Total de comparaciones del ciclo anidado:
+
+```
+(n-1) + (n-2) + ... + 2 + 1 + 0 = n * (n - 1) / 2
+```
+
+Además, cada vez que se encuentra una coincidencia de cliente, se ejecuta `recurrentes.includes(...)`, que recorre el arreglo de recurrentes. En el peor caso eso suma más operaciones proporcionales al tamaño de `recurrentes`.
+
+**Conclusión:** El número de operaciones crece como `n² / 2`, es decir, **O(n²)**.
+
+### Tabla de tiempos de ejecución
+
+Ejecutado con `node src/medirClientes.js` usando `generarVentasNo(n)` y `console.time` / `console.timeEnd`:
+
+| n | recurrentes | tiempo (ms) |
+|---|-------------|-------------|
+| 1.000 | 260 | 9.861 |
+| 2.000 | 537 | 16.798 |
+| 4.000 | 1.083 | 49.220 |
+| 8.000 | 2.143 | 213.080 |
+| 16.000 | 4.268 | 909.007 |
+
+### Análisis: ¿qué pasa cuando n se duplica?
+
+| Paso | n | tiempo (ms) | ratio tiempo |
+|------|---|-------------|--------------|
+| 1 → 2 | 1.000 → 2.000 | 9.861 → 16.798 | ~1,7× |
+| 2 → 3 | 2.000 → 4.000 | 16.798 → 49.220 | ~2,9× |
+| 3 → 4 | 4.000 → 8.000 | 49.220 → 213.080 | ~4,3× |
+| 4 → 5 | 8.000 → 16.000 | 213.080 → 909.007 | ~4,3× |
+
+Para n ≥ 4.000, al duplicar n el tiempo se multiplica por aproximadamente **4**, que es el comportamiento esperado de una complejidad **O(n²)** (porque `2² = 4`). Los ratios menores en n pequeños se deben al costo fijo de arranque y al arranque en frío del motor de JavaScript.
+
+### Estimación para volúmenes mayores
+
+Usando la medición de n = 16.000 (909 ms):
+
+- **n = 100.000**: factor `(100.000 / 16.000)² = 39,06`. Tiempo estimado: `909 ms × 39,06 ≈ 35.500 ms ≈ 35,5 segundos`.
+- **n = 1.000.000**: factor `(1.000.000 / 16.000)² = 3.906`. Tiempo estimado: `909 ms × 3.906 ≈ 3.550.000 ms ≈ 59 minutos` (más de una hora).
+
+### Medición real de n = 100.000
+
+La estimación era de ~35,5 segundos (menos de dos minutos), por lo que se ejecutó:
+
+- **n = 100.000**: tiempo real **46,6 segundos**, recurrentes = 26.772.
+
+La medición real (46,6 s) es algo mayor que la estimación (35,5 s) porque `recurrentes.includes(...)` recorre un arreglo que crece a medida que se encuentran más clientes recurrentes, añadiendo costo extra no contemplado en la estimación base de `n²/2`.
+
+### Costo oculto: `recurrentes.includes`
+
+Además de los ciclos anidados (`O(n²)`), la línea `!recurrentes.includes(ventas[i].cliente)` recorre el arreglo `recurrentes` línea por línea. En el peor caso (muchos clientes recurrentes), `includes` es `O(r)` donde `r` es la cantidad de recurrentes encontrados hasta ese momento, y `r` puede crecer hasta `O(n)`. Eso hace que el costo real sea peor que `n²/2` simple: en el peor caso se acerca a `O(n³)` combinando el ciclo anidado con el `includes` lineal sobre un arreglo que crece.
+
+### Conclusión para la gerente (sin tecnicismos)
+
+El reporte de clientes recurrentes se vuelve lento porque la función compara cada venta con todas las demás ventas una por una. Si tienes 1.000 ventas, hace aproximadamente medio millón de comparaciones; con 100.000 ventas, hace unos 5.000 millones de comparaciones. Eso es por qué el reporte "se queda pensando varios minutos" con el historial anual: la cantidad de trabajo crece mucho más rápido que la cantidad de datos. Para un historial de un millón de ventas, el reporte podría tardar más de una hora en terminarse.
+
