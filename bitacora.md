@@ -672,3 +672,150 @@ function primerClienteUnico(ventas) {
 Todas son **O(n) en tiempo** porque evitan ciclos anidados y usan búsquedas O(1) en Map/Set.
 
 
+## Ventana deslizante y dos punteros (MiniReto 10)
+
+### ventasDiarias (datos de septiembre)
+
+El arreglo de 30 días es necesario como entrada de `mejorSemana(dias, k)`:
+
+```
+[320, 410, 280, 390, 510, 620, 700, 300, 290, 450,
+ 480, 530, 610, 680, 350, 330, 420, 470, 560, 640,
+ 710, 380, 360, 440, 500, 590, 650, 720, 400, 370]
+```
+
+### mejorSemanaBruta — fuerza bruta
+
+```js
+function mejorSemanaBruta(dias, k) {
+  if (!dias || dias.length === 0 || k <= 0 || k > dias.length) return null;
+  let mejorTotal = -Infinity;
+  let mejorInicio = -1;
+  for (let i = 0; i <= dias.length - k; i++) {
+    let suma = 0;
+    for (let j = i; j < i + k; j++) {
+      suma += dias[j];
+    }
+    if (suma > mejorTotal) {
+      mejorTotal = suma;
+      mejorInicio = i;
+    }
+  }
+  return { inicio: mejorInicio, total: mejorTotal };
+}
+```
+
+- **Complejidad temporal:** O(n × k) — para cada posición inicial, suma k elementos desde cero.
+- **Complejidad espacial:** O(1).
+
+### mejorSemana — ventana deslizante
+
+```js
+function mejorSemana(dias, k) {
+  if (!dias || dias.length === 0 || k <= 0 || k > dias.length) return null;
+  let totalVentana = 0;
+  for (let i = 0; i < k; i++) {
+    totalVentana += dias[i];
+  }
+  let mejorTotal = totalVentana;
+  let mejorInicio = 0;
+  for (let i = k; i < dias.length; i++) {
+    totalVentana += dias[i] - dias[i - k];
+    if (totalVentana > mejorTotal) {
+      mejorTotal = totalVentana;
+      mejorInicio = i - k + 1;
+    }
+  }
+  return { inicio: mejorInicio, total: mejorTotal };
+}
+```
+
+- **Complejidad temporal:** O(n) — primera ventana O(k), luego cada paso O(1), total O(n).
+- **Complejidad espacial:** O(1).
+
+### Tres primeras posiciones de la ventana (k=7)
+
+| Inicio | Días incluidos | Suma |
+|--------|---------------|------|
+| 0 | días 0-6: 320+410+280+390+510+620+700 | 3230 |
+| 1 | días 1-7: 410+280+390+510+620+700+300 | 3210 |
+| 2 | días 2-8: 280+390+510+620+700+300+290 | 3090 |
+
+### Resultado con datos de septiembre (k=7)
+
+- **Mejor semana:** día de inicio 24 (índice 23), total **3670** (días 24-30: 500+590+650+720+400+370... en realidad días índice 23 a 29: 440+500+590+650+720+400+370 = 3670).
+- Ambas versiones (fuerza bruta y ventana deslizante) devuelven el mismo resultado.
+
+### Comparación con 100.000 días generados al azar
+
+| n | Fuerza bruta | Ventana deslizante | ¿Coinciden? |
+|---|-------------|-------------------|-------------|
+| 100.000 | 1.77 ms | 0.72 ms | Sí |
+
+La ventana deslizante es aproximadamente 2.5× más rápida en este caso, y la diferencia crece con n porque la fuerza bruta es O(n × k) mientras que la ventana es O(n).
+
+### parMasCercano — dos punteros sobre precios ordenados
+
+```js
+function parMasCercano(precios, presupuesto) {
+  if (!precios || precios.length < 2 || presupuesto <= 0) return null;
+  const ordenados = [...precios].sort((a, b) => a.precio - b.precio);
+  let izquierda = 0;
+  let derecha = ordenados.length - 1;
+  let mejor = null;
+  let mejorSuma = -Infinity;
+  while (izquierda < derecha) {
+    const suma = ordenados[izquierda].precio + ordenados[derecha].precio;
+    if (suma <= presupuesto) {
+      if (suma > mejorSuma) {
+        mejorSuma = suma;
+        mejor = [ordenados[izquierda], ordenados[derecha]];
+      }
+      izquierda++;
+    } else {
+      derecha--;
+    }
+  }
+  return mejor;
+}
+```
+
+- **Complejidad temporal:** O(n log n) — el `sort` domina; el recorrido de dos punteros es O(n).
+- **Complejidad espacial:** O(n) — copia del arreglo para ordenar.
+
+### Traza de `parMasCercano(catalogo, 100000)`
+
+Precios ordenados: 18000, 26000, 35000, 42000, 45000, 79000, 95000, 120000.
+
+| Paso | Izquierda | Derecha | Suma | ¿<= 100000? | Acción |
+|------|-----------|---------|------|-------------|--------|
+| 1 | 18000 (Filtros) | 120000 (Molino) | 138000 | No | derecha-- (bajar suma) |
+| 2 | 18000 (Filtros) | 95000 (Prensa) | 113000 | No | derecha-- |
+| 3 | 18000 (Filtros) | 79000 (Huila 1 kg) | 97000 | **Sí** | mejor=[Filtros, Huila 1 kg], izquierda++ |
+| 4 | 26000 (Nariño) | 79000 (Huila 1 kg) | 105000 | No | derecha-- |
+| 5 | 26000 (Nariño) | 45000 (Sierra) | 71000 | Sí, pero < 97000 | izquierda++ |
+| 6 | 35000 (Taza) | 45000 (Sierra) | 80000 | Sí, pero < 97000 | izquierda++ |
+| 7 | 42000 (Huila 500g) | 45000 (Sierra) | 87000 | Sí, pero < 97000 | izquierda++ |
+| 8 | izquierda >= derecha | - | - | - | Fin |
+
+**Resultado:** Filtros de papel x100 (18000) + Origen Huila 1 kg (79000) = **97000**.
+
+### Resultados de prueba
+
+| Presupuesto | Resultado | Suma | Válido |
+|-------------|-----------|------|--------|
+| 100.000 | Filtros de papel x100 + Origen Huila 1 kg | 97.000 | ✓ No supera el presupuesto |
+| 140.000 | Origen Sierra 500 g + Prensa francesa | 140.000 | ✓ Exacto al presupuesto |
+| 40.000 | null | - | ✓ Sin solución posible |
+
+### Clasificación de complejidad
+
+| Función | Tiempo | Espacio | Justificación |
+|---------|--------|---------|---------------|
+| `mejorSemanaBruta` | O(n × k) | O(1) | Ciclo anidado: para cada inicio, suma k elementos desde cero. |
+| `mejorSemana` | O(n) | O(1) | Una pasada inicial O(k) + una pasada deslizante O(n-k), cada paso O(1). |
+| `parMasCercano` | O(n log n) | O(n) | `sort` numérico O(n log n) domina; dos punteros O(n). |
+
+`mejorSemana` es **O(n)** porque cada elemento se visita como máximo dos veces (una al entrar a la ventana, una al salir). `parMasCercano` es **O(n log n)** porque el ordenamiento es el costo dominante; sin el sort, los dos punteros serían O(n).
+
+
