@@ -417,4 +417,21 @@ Se deja **`totalCiudadUnaPasada`** como la versión principal del motor.
 
 Ambas funciones se mantienen exportadas para que el lector pueda compararlas, pero `totalCiudadUnaPasada` es la que se usa en el motor de producción.
 
+## Revisión por compañero — RENDIMIENTO.md
+
+### Observación del compañero
+
+"En la tabla de RENDIMIENTO.md clasificas a `topProductosPorValor` como O(n log n) en tiempo por el `sort`, pero en la bitácora anterior la habías clasificado como O(n) en espacio sin mencionar que el ordenamiento también afecta el tiempo. Además, la proyección para 1.000.000 de ventas en funciones O(n) usa '~10 ms (estimado)' para n=10.000, pero no se muestra de dónde salió ese número. ¿Es una suposición o hay una medición real detrás?"
+
+### Mi respuesta
+
+Tienes razón en ambos puntos.
+
+1. **`topProductosPorValor` y el sort:** El `sort` de JavaScript es O(m log m) donde m es el número de productos distintos (m ≤ n). En la tabla de RENDIMIENTO.md lo reflejé correctamente como O(n log n) en tiempo y O(n) en espacio. La bitácora anterior solo se enfocaba en el espacio; agrego aquí la corrección: el tiempo dominante no es el `reduce` (O(n)) sino el `sort` (O(m log m)).
+
+2. **Proyección de funciones O(n):** Los ~10 ms para n=10.000 son una estimación razonable basada en que una operación simple en Node.js toma nanosegundos, pero no proviene de una medición con `console.time` específica para esas funciones en ese tamaño. Las únicas mediciones reales con `console.time` / `process.hrtime` son para `clientesRecurrentes` (n=1.000 a 100.000) y las operaciones contadas para las funciones instrumentadas (n=100 a 100.000). Debería aclarar en RENDIMIENTO.md que las proyecciones de tiempo para funciones O(n) son estimaciones derivadas del conteo de operaciones, no mediciones cronometradas directamente.
+
+Ambas precisiones quedan registradas aquí para que el informe sea riguroso.
+
+
 
