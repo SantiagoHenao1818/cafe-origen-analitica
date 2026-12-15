@@ -191,3 +191,25 @@
 - **¿Qué transformo?** Calculo valores por venta, convierto entradas a objetos y copio el arreglo con `...` antes de ordenar.
 - **¿Qué acumulo?** Acumulo el valor generado por producto.
 - **¿Cómo agrupo?** Agrupo por producto en un diccionario y luego ordeno por valor descendente.
+
+## Registro de depuración — Errores reportados por la gerente
+
+### Error 1: "Bogotá aparecía dos veces"
+
+- **Síntoma:** En el reporte de ventas por ciudad, "Bogotá" aparece como dos grupos separados en lugar de uno.
+- **Entrada que lo produce:** Registros con ciudad `"Bogotá"` (id 2, 6) y `"Bogotá "` con espacio al final (id 12), agrupados por el nombre crudo sin normalizar.
+- **Hipótesis:** La función de agrupación usa `venta.ciudad` directamente como clave del diccionario, sin aplicar `.trim()` ni `.toLowerCase()`, por lo que `"Bogotá"` y `"Bogotá "` se tratan como claves distintas.
+- **Prueba realizada:** Ejecutar `totalPorCiudad(ventas)` sobre `datos.js` y contar claves que comienzan con "bogot"; en la versión preliminar devuelve dos claves (`"Bogotá"` y `"Bogotá "`).
+- **Causa:** Falta de normalización de ciudad antes de agrupar; espacios trailing y mayúsculas generan claves duplicadas.
+- **Corrección:** Usar `nombreCiudadCanonico(venta.ciudad)` (que hace `trim().toLowerCase()` y mapea al nombre canónico) como clave de agrupación en `totalPorCiudad`. En v0.1 todas las variantes de Bogotá caen bajo una sola clave `"Bogotá"`.
+- **Demostración:** `Object.keys(a.totalPorCiudad(ventas)).filter(c => c.toLowerCase().startsWith("bogot")).length === 1` (una sola entrada, sin NaN ni undefined).
+
+### Error 2: "ticket promedio daba NaN cuando filtraba un día sin ventas"
+
+- **Síntoma:** Al filtrar un día sin ventas y calcular el ticket promedio, el resultado es `NaN`.
+- **Entrada que lo produce:** `ticketPromedio(ventasDelDia(ventas, "2026-09-20"))` donde ese día no tiene registros.
+- **Hipótesis:** `ventasDelDia` devuelve `undefined` y `ticketPromedio` divide el total entre cero sin proteger, produciendo `0 / 0 = NaN`.
+- **Prueba realizada:** Llamar a `ticketPromedio` con el arreglo de un día sin ventas; en la versión preliminar imprime `NaN`.
+- **Causa:** División `total / ventasValidas` con `ventasValidas === 0` sin el guard previo, y `ventasDelDia` retornando `undefined`.
+- **Corrección:** `ventasDelDia` siempre devuelve un arreglo (`(ventas || []).filter(...)`), nunca `undefined`. `ticketPromedio` guarda `if (ventasValidas === 0) return 0;` antes de dividir.
+- **Demostración:** `a.ticketPromedio(a.ventasDelDia(ventas, "2026-09-20")) === 0`; el reporte imprime `$0.00 COP` para el día sin ventas, nunca `NaN`.
