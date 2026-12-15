@@ -819,3 +819,56 @@ Precios ordenados: 18000, 26000, 35000, 42000, 45000, 79000, 95000, 120000.
 `mejorSemana` es **O(n)** porque cada elemento se visita como máximo dos veces (una al entrar a la ventana, una al salir). `parMasCercano` es **O(n log n)** porque el ordenamiento es el costo dominante; sin el sort, los dos punteros serían O(n).
 
 
+# Resumen final — Café Origen Analítica v1.0
+
+## Resumen de los 12 MiniRetos de la semana
+
+| MiniReto | Objetivo | Resultado clave |
+|----------|----------|-----------------|
+| 1 | Analítica básica con versiones imperativa y funcional | `analitica.js` con 11 funciones, normalización de ciudades, manejo de cantidad 0 |
+| 2 | Reporte por consola v0.1 | `reporte.js` con 4 secciones, formato COP con toLocaleString, console.table |
+| 3 | Depuración de errores reportados | Corregidos: grupos duplicados de ciudad (normalización) y NaN en ticket promedio (guard de división por cero) |
+| 4 | Documentación del proyecto | `README.md` con descripción, ejecución y preguntas que responde |
+| 5 | Generador de ventas y medición de complejidad | `generador.js`, `instrumentado.js`, `medir.js`; tres funciones O(n), una O(1) |
+| 6 | Diagnóstico de clientes recurrentes O(n²) | Identificado costo oculto de `.includes()`, estimación de ~59 minutos para 1M ventas |
+| 7 | Comparativa encadenado vs una pasada | `totalCiudadCadena` (O(n) tiempo, O(n) espacio) vs `totalCiudadUnaPasada` (O(n) tiempo, O(1) espacio) |
+| 8 | Clientes recurrentes optimizados con Set y Map | `clientesRecurrentesSet` y `clientesRecurrentesMap`, ambas O(n), procesan 100k en <1s |
+| 9 | Búsqueda de complementos y conteo de frecuencias | `catalogo.js`, `comboRegalo` con Map (O(n)), `productoEstrellaPorCiudad` (O(n)), `primerClienteUnico` (O(n)) |
+| 10 | Ventana deslizante y dos punteros | `mejorSemana` con ventana deslizante (O(n)), `parMasCercano` con dos punteros (O(n log n)) |
+| 11 | Integración en reporte final v1.0 | `reporte.js` con 10 secciones, soporte para process.argv, todas las funciones O(n) o mejor |
+| 12 | Documentación, comparativa y lanzamiento | `RENDIMIENTO.md` actualizado, `README.md` como documentación del producto, bitácora cerrada |
+
+## Estrategia de resolución aplicada en cada optimización
+
+### Patrón 1: Reemplazar ciclos anidados por Map/Set (MiniRetos 6, 8, 9)
+Cuando se necesita buscar si un elemento ya apareció, usar un `Map` o `Set` en lugar de ciclos anidados. Esto reduce O(n²) a O(n) a cambio de O(n) de espacio adicional. Aplicado a:
+- `clientesRecurrentes`: de O(n²) con ciclos anidados a O(n) con Set/Map
+- `comboRegalo`: de O(m²) con fuerza bruta a O(m) con Map de complementos
+
+### Patrón 2: Ventana deslizante en lugar de recálculo desde cero (MiniReto 10)
+Cuando se necesita calcular un acumulado sobre bloques consecutivos de tamaño k, mantener el acumulado y actualizarlo sumando el que entra y restando el que sale. Reduce O(n × k) a O(n). Aplicado a:
+- `mejorSemana`: de O(n × k) con fuerza bruta a O(n) con ventana deslizante
+
+### Patrón 3: Dos punteros sobre arreglo ordenado (MiniReto 10)
+Cuando se necesita encontrar dos elementos cuya suma esté más cerca de un valor objetivo sin superarlo, ordenar el arreglo y usar dos punteros desde los extremos. O(n log n) por el sort, O(n) por el recorrido. Aplicado a:
+- `parMasCercano`: dos punteros sobre precios ordenados
+
+### Patrón 4: Una pasada en lugar de encadenar métodos (MiniReto 7)
+Cuando se necesita filtrar, transformar y acumular, usar un solo ciclo `for...of` en lugar de `map → filter → map → reduce`. Reduce de 3 arreglos intermedios a 0, de O(n) espacio a O(1) espacio. Aplicado a:
+- `totalCiudadUnaPasada`: de 3 arreglos intermedios a 0, de O(n) espacio a O(1)
+
+## Decisiones de diseño
+
+- Se mantienen tanto las versiones originales como las optimizadas en el motor para fines educativos y comparativos.
+- El reporte v1.0 usa exclusivamente las versiones optimizadas (`clientesRecurrentesMap`, `totalCiudadUnaPasada`, `comboRegalo`, etc.).
+- Ninguna función del reporte v1.0 es O(n²); el reporte completa con 100.000 ventas en ~55 ms, muy por debajo del límite de 5 segundos.
+
+## Estado del repositorio
+
+- Rama: `main`
+- Commit de lanzamiento v1.0: pendiente de push
+- Repositorio: https://github.com/SantiagoHenao1818/cafe-origen-analitica.git
+- Verificación: `node src/reporte.js` y `node src/reporte.js 100000` ejecutan sin errores.
+
+
+

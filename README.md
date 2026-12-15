@@ -1,10 +1,12 @@
-# Café Origen Analítica — v0.1
+# Café Origen Analítica — v1.0
 
-Motor de analítica de ventas para una cafetería de café de origen colombiano.
+Motor de analítica de ventas para una cafetería de café de origen colombiano, con reporte por consola listo para que la gerente lo ejecute sin tocar el código.
 
 ## ¿Qué es este proyecto?
 
-Es un módulo en JavaScript (Node.js) que calcula métricas de negocio a partir de un conjunto de registros de venta: total vendido, unidades, venta de mayor valor, ticket promedio, ventas por ciudad, unidades por producto y top de productos por valor. Incluye un reporte por consola listo para que la gerente lo ejecute sin tocar el código.
+Es un módulo en JavaScript (Node.js) que calcula métricas de negocio a partir de un conjunto de registros de venta: total vendido, unidades, venta de mayor valor, ticket promedio, ventas por ciudad, unidades por producto, top de productos por valor, clientes recurrentes, producto estrella por ciudad, combo de regalo sugerido, cliente para cupón de regreso y mejor semana de ventas.
+
+Todas las funciones del motor son **O(n) o mejor en tiempo** (ninguna es O(n²)), lo que permite ejecutar el reporte con volúmenes grandes de datos en menos de un segundo.
 
 ## Datos
 
@@ -14,11 +16,17 @@ Es un módulo en JavaScript (Node.js) que calcula métricas de negocio a partir 
 
 Desde la raíz del proyecto:
 
+### Con los datos del Día 1 (12 ventas de prueba)
 ```
 node src/reporte.js
 ```
 
-El script imprime las secciones: resumen general, ventas por ciudad, unidades por producto, top 3 de productos por valor y el resumen de un día con ventas y de un día sin ventas.
+### Con n ventas generadas sintéticamente
+```
+node src/reporte.js 100000
+```
+
+El parámetro opcional es el número de ventas a generar con `generarVentasNo(n)`. Si se omite, se usan los 12 datos del Día 1.
 
 ## ¿Qué preguntas responde?
 
@@ -29,21 +37,47 @@ El script imprime las secciones: resumen general, ventas por ciudad, unidades po
 - ¿Cuántas unidades se vendieron por producto?
 - ¿Cuáles son los 3 productos que más ingresos generaron?
 - ¿Cómo se ve un día con ventas frente a un día sin ventas?
+- ¿Qué clientes compraron más de una vez (clientes recurrentes)?
+- ¿Cuál es el producto estrella de cada ciudad?
+- ¿Qué dos productos suman exactamente el valor de una tarjeta regalo de $87.000?
+- ¿Cuál fue el primer cliente que compró una sola vez (para enviarle un cupón de regreso)?
+- ¿Cuál fue la mejor semana de ventas de septiembre (7 días consecutivos con mayor total)?
+
+## Estructura del proyecto
+
+```
+cafe-origen-analitica/
+├── README.md                 # Documentación del producto
+├── RENDIMIENTO.md            # Informe de complejidad y mediciones
+├── bitacora.md               # Bitácora de desarrollo y depuración
+├── src/
+│   ├── datos.js              # 12 ventas de prueba del Día 1
+│   ├── catalogo.js           # Catálogo de 8 productos con precios
+│   ├── generador.js          // generarVentasNo(n): genera n ventas sintéticas
+│   ├── analitica.js          # Motor de analítica (todas las funciones)
+│   ├── reporte.js            # Reporte por consola (v1.0)
+│   ├── explorar.js           # Script de exploración de datos
+│   └── verificar.js          # Comparativa imperativa vs funcional
+```
 
 ## Funciones del motor
 
 Todas en `src/analitica.js`, puras y listas para importar con `require`:
-- `valorVenta(venta)`
-- `totalVendido(ventas)` / `totalVendidoM(ventas)`
+
+- `valorVenta(venta)` / `totalVendido(ventas)` / `totalVendidoM(ventas)`
 - `unidadesVendidas(ventas)` / `unidadesVendidasM(ventas)`
-- `ventaMayor(ventas)`
-- `ticketPromedio(ventas)`
+- `ventaMayor(ventas)` / `ticketPromedio(ventas)`
 - `ventasPorCiudad(ventas, ciudad)` / `ventasPorCiudadM(ventas, ciudad)`
-- `totalPorCiudad(ventas)`
-- `unidadesPorProducto(ventas)`
-- `topProductosPorValor(ventas, k)`
-- `ventasDelDia(ventas, fecha)`
+- `totalPorCiudad(ventas)` / `unidadesPorProducto(ventas)`
+- `topProductosPorValor(ventas, k)` / `ventasDelDia(ventas, fecha)`
+- `clientesRecurrentes(ventas)` (original O(n²)) / `clientesRecurrentesSet(ventas)` / `clientesRecurrentesMap(ventas)` / `comprasPorCliente(ventas)`
+- `totalCiudadCadena(ventas, ciudad)` / `totalCiudadUnaPasada(ventas, ciudad)`
+- `comboRegaloFuerzaBruta(catalogo, valor)` / `comboRegalo(catalogo, valor)`
+- `productoEstrellaPorCiudad(ventas)` / `primerClienteUnico(ventas)`
+- `mejorSemanaBruta(dias, k)` / `mejorSemana(dias, k)` / `parMasCercano(precios, presupuesto)`
 
-## Bitácora de depuración
+## Bitácora de depuración y rendimiento
 
-Véase `bitacora.md` para el diccionario de datos, casos borde, trazas y el registro de los dos errores corregidos (grupos duplicados de ciudad y NaN en ticket promedio).
+Véase `bitacora.md` para el diccionario de datos, casos borde, trazas a mano, registro de depuración, método de resolución y resumen de los 12 MiniRetos.
+
+Véase `RENDIMIENTO.md` para la tabla de complejidades, comparativa v0.1 vs v1.0, proyecciones y plan de optimización.
