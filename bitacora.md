@@ -93,3 +93,101 @@
 | 3 | `id: 3` | `"cali"` | `"medellín"` | No | `84000` |
 | 4 | `id: 4` | `"medellín"` | `"medellín"` | Sí | `126000` (`84000 + 1 * 42000`) |
 | 5 | `id: 5` | `"medellín"` | `"medellín"` | Sí | `261000` (`126000 + 3 * 45000`) |
+
+## Preguntas de colecciones por función
+
+### `valorVenta(venta)`
+
+- **¿Qué recorro?** No recorro una colección; recibo una venta.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** Multiplico `cantidad` por `precio`.
+- **¿Qué acumulo?** Devuelvo el valor de esa venta.
+- **¿Cómo agrupo?** No agrupo.
+
+### `totalVendido(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `for...of`.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** Convierto cada venta a su valor con `valorVenta`.
+- **¿Qué acumulo?** Sumo cada valor en `total`.
+- **¿Cómo agrupo?** No agrupo; obtengo un total global.
+
+### `totalVendidoM(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `map`.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** `map(valorVenta)` convierte cada venta en su valor.
+- **¿Qué acumulo?** `reduce` suma los valores con inicial `0`.
+- **¿Cómo agrupo?** No agrupo; obtengo un total global.
+
+### `unidadesVendidas(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `for...of`.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** Leo `venta.cantidad`.
+- **¿Qué acumulo?** Sumo las cantidades en `unidades`.
+- **¿Cómo agrupo?** No agrupo; obtengo un total global.
+
+### `unidadesVendidasM(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `map`.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** `map` extrae `venta.cantidad`.
+- **¿Qué acumulo?** `reduce` suma las cantidades con inicial `0`.
+- **¿Cómo agrupo?** No agrupo; obtengo un total global.
+
+### `ventaMayor(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `for...of`.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** Convierto cada venta a su valor.
+- **¿Qué acumulo?** Conservo la venta cuyo valor supera al mayor encontrado.
+- **¿Cómo agrupo?** No agrupo; selecciono una venta.
+
+### `ticketPromedio(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `for...of`.
+- **¿Qué filtro?** Cuento solo ventas con `cantidad > 0`.
+- **¿Qué transformo?** Reutilizo `totalVendido` para obtener el monto global.
+- **¿Qué acumulo?** Cuento las ventas válidas y divido el total entre ellas.
+- **¿Cómo agrupo?** No agrupo; calculo el promedio global.
+
+### `ventasPorCiudad(ventas, ciudad)`
+
+- **¿Qué recorro?** Todas las ventas con `for...of`.
+- **¿Qué filtro?** Comparo la ciudad normalizada con la ciudad buscada.
+- **¿Qué transformo?** Convierto las ventas coincidentes a su valor.
+- **¿Qué acumulo?** Sumo los valores en `totalCiudad`.
+- **¿Cómo agrupo?** Agrupo implícitamente por coincidencia con una ciudad.
+
+### `ventasPorCiudadM(ventas, ciudad)`
+
+- **¿Qué recorro?** Todas las ventas con `filter`, `map` y `reduce`.
+- **¿Qué filtro?** `filter` conserva ciudades normalizadas iguales a la buscada.
+- **¿Qué transformo?** `map(valorVenta)` convierte las coincidencias en valores.
+- **¿Qué acumulo?** `reduce` suma los valores con inicial `0`.
+- **¿Cómo agrupo?** Agrupo implícitamente por coincidencia con una ciudad.
+
+### `totalPorCiudad(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `reduce`.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** Normalizo la ciudad y calculo el valor de cada venta.
+- **¿Qué acumulo?** Sumo el valor en la clave de la ciudad.
+- **¿Cómo agrupo?** Uso un objeto como diccionario, con la ciudad normalizada como clave.
+
+### `unidadesPorProducto(ventas)`
+
+- **¿Qué recorro?** Todas las ventas con `reduce`.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** Leo la cantidad de cada venta.
+- **¿Qué acumulo?** Sumo la cantidad en la clave del producto.
+- **¿Cómo agrupo?** Uso un objeto como diccionario, con el producto como clave.
+
+### `topProductosPorValor(ventas, k)`
+
+- **¿Qué recorro?** Todas las ventas con `reduce`; luego recorro las entradas del diccionario.
+- **¿Qué filtro?** Ninguno.
+- **¿Qué transformo?** Calculo valores por venta, convierto entradas a objetos y copio el arreglo con `...` antes de ordenar.
+- **¿Qué acumulo?** Acumulo el valor generado por producto.
+- **¿Cómo agrupo?** Agrupo por producto en un diccionario y luego ordeno por valor descendente.
