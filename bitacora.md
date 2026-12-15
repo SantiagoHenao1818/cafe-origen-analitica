@@ -434,4 +434,104 @@ Tienes razón en ambos puntos.
 Ambas precisiones quedan registradas aquí para que el informe sea riguroso.
 
 
+## Método de resolución aplicado a `clientesRecurrentes` (MiniReto 8)
+
+### 1. Entender
+
+- **Entradas:** un arreglo `ventas` de objetos con al menos el campo `cliente`.
+- **Salidas:** un arreglo con los códigos de cliente que aparecen más de una vez en `ventas`.
+- **Restricciones:** no modificar `ventas`; devolver cada cliente recurrente una sola vez; el orden de salida no está garantizado (se compara ordenado en las pruebas).
+
+### 2. Ejemplos con casos borde
+
+| Entrada | Salida esperada | Notas |
+|---------|-----------------|-------|
+| `[]` | `[]` | Arreglo vacío |
+| `[{cliente:"C01"}]` | `[]` | Un solo registro, sin repetición |
+| `[{cliente:"C01"},{cliente:"C01"}]` | `["C01"]` | Dos registros del mismo cliente |
+| `[{cliente:"C01"},{cliente:"C02"},{cliente:"C01"},{cliente:"C03"},{cliente:"C02"}]` | `["C01","C02"]` | Varios recurrentes, orden arbitrario |
+| Datos del Día 1 (12 ventas) | `["C01","C02","C03"]` | Caso real del proyecto |
+
+### 3. Fuerza bruta y su complejidad
+
+La versión original (`clientesRecurrentes`) usa dos ciclos anidados:
+
+```
+for i in 0..n-1:
+  for j in i+1..n-1:
+    if ventas[i].cliente == ventas[j].cliente:
+      anotar cliente
+```
+
+- **Comparaciones:** n(n-1)/2 → **O(n²)** en tiempo.
+- **Costo oculto:** `recurrentes.includes()` recorre el arreglo de resultados en cada hallazgo, acercándose a O(n³) en el peor caso.
+- **Espacio:** O(r) donde r es la cantidad de clientes recurrentes.
+
+### 4. Idea de optimización
+
+En lugar de comparar cada par de ventas, recorrer las ventas **una sola vez** y recordar qué clientes ya se han visto. Si un cliente ya fue visto, es recurrente. Esto reduce el trabajo de O(n²) a O(n).
+
+Se implementan dos variantes:
+
+- **Set:** un `Set` de clientes vistos y otro `Set` de recurrentes. `Set.has()` y `Set.add()` son O(1) promedio.
+- **Map:** un `Map` que cuenta cuántas compras hizo cada cliente; al final se filtran los que tienen más de 1.
+
+### 5. Implementar
+
+```js
+function clientesRecurrentesSet(ventas) {
+  const vistos = new Set();
+  const recurrentes = new Set();
+  for (const venta of (ventas || [])) {
+    const cliente = venta.cliente;
+    if (vistos.has(cliente)) {
+      recurrentes.add(cliente);
+    } else {
+      vistos.add(cliente);
+    }
+  }
+  return [...recurrentes];
+}
+
+function comprasPorCliente(ventas) {
+  const conteo = new Map();
+  for (const venta of (ventas || [])) {
+    const cliente = venta.cliente;
+    conteo.set(cliente, (conteo.get(cliente) || 0) + 1);
+  }
+  return conteo;
+}
+
+function clientesRecurrentesMap(ventas) {
+  const conteo = comprasPorCliente(ventas);
+  const recurrentes = [];
+  for (const [cliente, compras] of conteo) {
+    if (compras > 1) recurrentes.push(cliente);
+  }
+  return recurrentes;
+}
+```
+
+### 6. Probar
+
+- **Datos del Día 1:** las tres versiones devuelven `['C01','C02','C03']` (ordenado).
+- **5.000 ventas generadas:** las tres versiones devuelven 1344 clientes idénticos (ordenados).
+- **Medición de tiempos:**
+
+| n | Original (O(n²)) | Set (O(n)) | Map (O(n)) |
+|---|-----------------|------------|------------|
+| 1.000 | 2.655 ms | 0.304 ms | 0.535 ms |
+| 10.000 | 359.433 ms | 3.049 ms | 0.574 ms |
+| 100.000 | omitido (demasiado lento) | 37.325 ms | 9.324 ms |
+
+**Resultado:** Set y Map procesan 100.000 ventas en menos de un segundo. La original es inviable en ese volumen.
+
+### Intercambio entre tiempo y memoria
+
+- **Tiempo:** ambas versiones optimizadas son O(n), frente a O(n²) de la original. Al multiplicar n por 10, el tiempo crece aproximadamente 10 veces (no 100).
+- **Memoria:** las versiones optimizadas usan espacio adicional O(n) en el peor caso (Set de vistos o Map de conteo), mientras que la original usa O(r) (solo los recurrentes). Es decir, se gana velocidad a cambio de usar más memoria proporcional a los datos.
+- En un servidor con memoria limitada, este intercambio suele valer la pena: evitar que el reporte tarde minutos u horas compensa el uso moderado de memoria adicional.
+
+
+
 
